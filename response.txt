@@ -1,0 +1,226 @@
+**1. Problem Understanding**
+
+We are given an integer array $s=[s_1,\dots,s_n]$. Its shake cost is
+$$
+\text{Cost}(s)=\sum_{i=1}^{n-1}|s_i-s_{i+1}|,
+$$
+and for $n=1$ the cost is $0$.
+
+We must choose a subsequence by indices
+$$
+1=i_1<i_2<\cdots<i_k=n,
+$$
+forming $b=[s_{i_1},\dots,s_{i_k}]$, such that the cost is preserved exactly:
+$$
+\text{Cost}(b)=\text{Cost}(s).
+$$
+
+Among all valid choices, we must:
+1. Minimize $k$ (keep as few indices as possible).
+2. If multiple answers have the same minimum $k$, output the lexicographically
+   smallest index sequence $(i_1,\dots,i_k)$.
+
+A key observation is the triangle inequality for any three values $x,y,z$:
+$$
+|x-y|+|y-z|\ge |x-z|.
+$$
+So deleting points cannot increase the cost; it either keeps it unchanged or
+decreases it. We must delete only those points whose removal keeps equality.
+
+---
+
+**2. Optimal Approach**
+
+**Step 1: Compress consecutive equal values into runs**
+
+Consecutive equal values contribute $0$ to the cost between them, so keeping more
+than one index inside a constant block only increases $k$ without helping cost.
+
+We compress $s$ into runs:
+- run values: $v_1,v_2,\dots,v_m$ (adjacent values differ),
+- run start indices in the original array: $L_1,L_2,\dots,L_m$.
+
+**Step 2: Keep endpoints and every “turn” in run values**
+
+Between consecutive run values define direction signs:
+$$
+d_r=\text{sign}(v_{r+1}-v_r)\in\{+1,-1\}\quad (1\le r\le m-1).
+$$
+For an internal run $r$ ($2\le r\le m-1$), a direction change (a “turn”) happens
+when $d_{r-1}\ne d_r$. Such a run is a local extremum; removing it would make the
+triangle inequality strict and decrease the total cost.
+
+Therefore, the minimal set of runs to keep is:
+- always keep run $1$ and run $m$,
+- keep every internal run $r$ where $d_{r-1}\ne d_r$.
+
+**Step 3: Produce lexicographically smallest indices**
+
+Each kept run contributes one original index:
+- for the first kept run, the index must be $1$,
+- for the last kept run, the index must be $n$,
+- for internal kept runs, choose the earliest index in that run, i.e. $L_r$,
+  to get the lexicographically smallest index sequence.
+
+**Special case**
+
+If $m=1$ (all values equal):
+- if $n=1$, answer is $[1]$,
+- otherwise answer is $[1,n]$.
+
+---
+
+**3. Code**
+```python
+import sys
+
+
+def compute_kept_indices(array_length: int, sensor_values: list) -> list:
+    """
+    Compute the lexicographically smallest minimum-size index subsequence
+    that preserves the total shake cost and keeps indices 1 and n.
+
+    Args:
+        array_length: The length n of the sensor_values array.
+        sensor_values: A list of integers representing sensor readings.
+
+    Returns:
+        A list of 1-based indices describing the required subsequence.
+    """
+    run_values = []
+    run_starts = []
+
+    position_index = 0
+    while position_index < array_length:
+        next_position = position_index + 1
+        while (
+            next_position < array_length
+            and sensor_values[next_position] == sensor_values[position_index]
+        ):
+            next_position += 1
+
+        run_values.append(sensor_values[position_index])
+        run_starts.append(position_index + 1)
+        position_index = next_position
+
+    run_count = len(run_values)
+
+    if run_count == 1:
+        if array_length == 1:
+            return [1]
+        return [1, array_length]
+
+    direction_signs = []
+    run_index = 0
+    while run_index < run_count - 1:
+        if run_values[run_index + 1] > run_values[run_index]:
+            direction_signs.append(1)
+        else:
+            direction_signs.append(-1)
+        run_index += 1
+
+    kept_run_indices = [0]
+    internal_run_index = 1
+    while internal_run_index <= run_count - 2:
+        if (
+            direction_signs[internal_run_index - 1]
+            != direction_signs[internal_run_index]
+        ):
+            kept_run_indices.append(internal_run_index)
+        internal_run_index += 1
+    kept_run_indices.append(run_count - 1)
+
+    kept_indices = []
+    for kept_run_index in kept_run_indices:
+        if kept_run_index == 0:
+            kept_indices.append(1)
+        elif kept_run_index == run_count - 1:
+            kept_indices.append(array_length)
+        else:
+            kept_indices.append(run_starts[kept_run_index])
+
+    return kept_indices
+
+
+def main() -> None:
+    """
+    Read input, solve all test cases, and write outputs in the required format.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    input_tokens = sys.stdin.buffer.read().split()
+    token_pointer = 0
+
+    test_count = int(input_tokens[token_pointer])
+    token_pointer += 1
+
+    output_lines = []
+    test_index = 0
+    while test_index < test_count:
+        array_length = int(input_tokens[token_pointer])
+        token_pointer += 1
+
+        sensor_values = []
+        value_index = 0
+        while value_index < array_length:
+            sensor_values.append(int(input_tokens[token_pointer]))
+            token_pointer += 1
+            value_index += 1
+
+        kept_indices = compute_kept_indices(array_length, sensor_values)
+        output_lines.append(str(len(kept_indices)))
+        output_lines.append(" ".join(map(str, kept_indices)))
+
+        test_index += 1
+
+    sys.stdout.write("\n".join(output_lines))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**4. Code Explanation**
+
+For each test case:
+
+1. `compute_kept_indices` first compresses `sensor_values` into runs:
+   `run_values` stores each distinct consecutive value and `run_starts` stores
+   the earliest (1-based) index of each run.
+
+2. It builds `direction_signs` between consecutive run values. An internal run is
+   kept if the direction changes there (`direction_signs` differs on the two
+   sides). The first and last runs are always kept.
+
+3. It converts kept runs back to original indices:
+   - first kept index is `1`,
+   - last kept index is `array_length`,
+   - internal kept indices are the earliest indices of their runs (`run_starts`),
+     ensuring lexicographic minimality.
+
+Example: for `sensor_values = [2, 2, 5, 7, 7, 1]`, the runs are values
+`[2, 5, 7, 1]` with starts `[1, 3, 4, 6]`. The direction changes at value `7`,
+so the kept indices are `[1, 4, 6]`.
+
+---
+
+**5. Time and Space Complexity**
+
+Let $n$ be the length of the array in a test case.
+
+- Time complexity: $O(n)$ per test case (run compression and a single scan for
+  turns). Over all test cases: $O\!\left(\sum n\right)$.
+- Space complexity: $O(n)$ in the worst case (when all elements are distinct).
+
+---
+
+**6. Conclusion**
+
+By compressing equal consecutive values and keeping only endpoints plus the runs
+where the direction of change flips, we preserve the shake cost exactly, achieve
+the minimum number of kept indices, and output the lexicographically smallest
+valid index sequence in linear time.

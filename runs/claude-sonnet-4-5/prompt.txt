@@ -1,0 +1,77 @@
+
+You are an expert competitive programmer. 
+You will be provided with a problem statement, first analyze the problem, then provide your solution in Python. 
+Consider edge cases, time complexity, and space complexity. 
+Make sure your solution handles all constraints mentioned in the problem. 
+Your final solution should be a complete, compilable Python program in a python codeblock.
+
+**Rover Logbook Thinning**
+
+A Mars rover recorded a log of sensor readings while driving in a straight line. The log is an integer array $s=[s_1,s_2,\dots,s_n]$.
+
+The **shake cost** of a log is defined as:
+$$
+\text{Cost}(s)=\sum_{i=1}^{n-1} |s_i-s_{i+1}|
+$$
+(For $n=1$, the cost is $0$.)
+
+Due to limited storage, you must **thin** the log by keeping only some entries, under these rules:
+
+- You must keep the **first** and **last** entries.
+- The resulting log must be a **subsequence** of the original log.
+- The shake cost must remain **exactly the same**.
+
+Formally, choose indices
+$$
+1=i_1<i_2<\cdots<i_k=n
+$$
+and form $b=[s_{i_1},s_{i_2},\dots,s_{i_k}]$ such that $\text{Cost}(b)=\text{Cost}(s)$.
+
+Among all valid choices:
+1. Minimize $k$ (keep as few entries as possible).
+2. If multiple answers have the same minimum $k$, output the **lexicographically smallest** index sequence $(i_1,\dots,i_k)$.
+
+Lexicographic order: at the first position where two sequences differ, the one with the smaller index is smaller.
+
+**Input Format:-**
+
+The first line contains an integer $t$ $(1 \le t \le 10^4)$ — the number of test cases.
+
+For each test case:
+- The first line contains an integer $n$ $(1 \le n \le 3 \cdot 10^5)$.
+- The second line contains $n$ integers $s_1,s_2,\dots,s_n$ $(0 \le s_i \le 10^9)$.
+
+**Output Format:-**
+
+For each test case:
+- Print an integer $k$ — the number of kept indices.
+- Print $k$ integers $i_1,i_2,\dots,i_k$ — the kept indices.
+
+**Constraints:-**
+
+- $1 \le t \le 10^4$
+- $1 \le n \le 3 \cdot 10^5$
+- $0 \le s_i \le 10^9$
+- The sum of $n$ over all test cases does not exceed $3 \cdot 10^5$.
+
+**Examples:-**
+ - **Input:**
+```
+3
+6
+2 2 5 7 7 1
+5
+9 9 9 9 9
+8
+1 3 2 2 4 6 5 5
+```
+
+ - **Output:**
+```
+3
+1 4 6
+2
+1 5
+5
+1 2 3 6 8
+```

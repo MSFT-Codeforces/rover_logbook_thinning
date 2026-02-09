@@ -1,0 +1,240 @@
+**[section_01]**
+Clarify the objective, constraints, and tie-breaking rules
+**[atomic_01_01]**
+We are given an integer array $s=[s_1,s_2,\dots,s_n]$ that records readings in time order. The rover’s “shake cost” is defined as the sum of absolute differences between adjacent elements:
+$$
+\text{Cost}(s)=\sum_{i=1}^{n-1} |s_i-s_{i+1}|.
+$$
+When $n=1$, there are no adjacent pairs, so the cost is $0$.
+
+**[atomic_01_02]**
+We must construct a new log $b$ by selecting a subsequence of $s$. That means choosing indices
+$$
+1=i_1<i_2<\cdots<i_k=n
+$$
+and defining $b=[s_{i_1},s_{i_2},\dots,s_{i_k}]$. Indices must remain in increasing order; reordering is not allowed.
+
+**[atomic_01_03]**
+Two positions are mandatory: we must keep the first entry and the last entry of the original array. This is enforced directly by requiring $i_1=1$ and $i_k=n$. All other positions are optional.
+
+**[atomic_01_04]**
+The key feasibility condition is exact preservation of shake cost:
+$$
+\text{Cost}(b)=\text{Cost}(s).
+$$
+This is strict equality; any thinning that changes the sum is invalid, even if it changes it only slightly.
+
+**[atomic_01_05]**
+Among all valid subsequences, we optimize in two layers:
+1. Minimize $k$ (the number of kept indices).
+2. Among those with minimal $k$, output the lexicographically smallest index sequence $(i_1,\dots,i_k)$.
+
+**[atomic_01_06]**
+Lexicographic comparison is performed on the index sequences, not on values. Between two different valid sequences of the same length, the one with the smaller index at the first position where they differ is considered smaller.
+
+---
+
+**[section_02]**
+Enumerate edge cases and test scenarios to stress requirements
+**[atomic_02_01]**
+The smallest sizes serve as baseline validations:
+- If $n=1$, the only possible answer is $k=1$ with indices $[1]$.
+- If $n=2$, endpoints must remain, so the only possible index set is $[1,2]$.
+
+**[atomic_02_02]**
+All-equal arrays validate that the cost can be $0$ while endpoints are still mandatory. For $s_1=s_2=\cdots=s_n$, any subsequence has cost $0$, but the output must still include index $1$ and index $n$ when $n>1$.
+
+**[atomic_02_03]**
+Arrays with long consecutive equal blocks test whether selecting different positions inside a constant segment affects feasibility and tie-breaking. Examples include:
+- $[2,2,2,5]$
+- $[7,7,1,1,1,9]$
+These inputs are useful to verify that multiple correct subsequences can exist and that lexicographic tie-breaking is applied to indices.
+
+**[atomic_02_04]**
+Strictly monotone arrays (strictly increasing or strictly decreasing) are important for verifying behavior when the readings move in one direction. Examples:
+- $[1,2,3,4,5]$
+- $[9,7,4,2]$
+Such cases help check whether the method can potentially reduce the kept set aggressively while still preserving exact cost.
+
+**[atomic_02_05]**
+Alternating sequences (up-down-up-down) test scenarios where the rover’s path changes direction repeatedly, which may constrain how much thinning is possible. Examples:
+- $[1,3,1,3,1]$
+- $[10,0,10,0]$
+
+**[atomic_02_06]**
+Plateaus near rises/falls test combined tricky structure: equal segments adjacent to direction changes, e.g.:
+- $[1,3,3,3,2]$
+- $[5,5,2,2,2,8,8,1]$
+These are especially useful for validating lexicographic minimality when multiple indices share the same value.
+
+**[atomic_02_07]**
+Large input stress tests are required because $\sum n \le 3\cdot 10^5$. Random arrays and adversarial patterns (e.g., repeated zigzags) validate that the implementation handles the maximum size without timeouts or memory issues.
+
+---
+
+**[section_03]**
+Implement brute force enumeration to establish a correctness baseline
+**[atomic_03_01]**
+A first naive approach is to enumerate all subsequences that keep endpoints. Since indices $2$ through $n-1$ can be either kept or removed, there are $2^{n-2}$ candidate subsequences.
+
+**[atomic_03_02]**
+For each candidate index set, we can compute $\text{Cost}(b)$ by summing absolute differences of adjacent chosen values and check whether it equals $\text{Cost}(s)$. We then track the best candidate by:
+1. smallest $k$,
+2. lexicographically smallest indices among ties.
+
+**[atomic_03_03]**
+This approach is valuable as a conceptual reference and for unit tests on very small $n$ (for example, generating random arrays of length up to $15$ and comparing with an optimized method). It helps confirm tie-breaking and exact equality constraints.
+
+**[atomic_03_04]**
+Its time complexity is infeasible for the constraints:
+- Time: $O(2^{n}\cdot n)$ in the worst case (number of candidates times cost evaluation).
+- Space: at least $O(n)$ to hold a candidate subsequence (or more if storing multiple).
+With $n$ up to $3\cdot 10^5$, exhaustive enumeration is impossible.
+
+**[atomic_03_05]**
+The failure here indicates we must exploit structure in the cost function. Because cost is computed from adjacent absolute differences, any decision to delete an element should be expressible using local conditions, not global enumeration.
+
+---
+
+**[section_04]**
+Try greedy deletions with repeated full rescans and observe quadratic behavior
+**[atomic_04_01]**
+A natural refinement is to start with all indices kept and attempt to delete interior indices while preserving the exact cost. Since only adjacent pairs matter, deleting an index affects only a local neighborhood: its predecessor and successor in the kept sequence.
+
+**[atomic_04_02]**
+For consecutive kept values $(x,y,z)$, deleting the middle element changes the local contribution from $|x-y|+|y-z|$ to $|x-z|$. By the triangle inequality,
+$$
+|x-y|+|y-z| \ge |x-z|,
+$$
+so deletion never increases the total cost; it keeps it the same or decreases it.
+
+**[atomic_04_03]**
+This suggests a deletion criterion: an interior element is “safe to delete” if the equality
+$$
+|x-y|+|y-z|=|x-z|
+$$
+holds for its current neighbors. If the equality does not hold, deleting would decrease cost and violate the requirement.
+
+**[atomic_04_04]**
+A naive implementation scans left-to-right to find deletable indices, deletes one when found, and then rescans because each deletion changes adjacency relations and may create new deletable opportunities.
+
+**[atomic_04_05]**
+Worst-case performance becomes quadratic:
+- There can be $O(n)$ deletions.
+- Each deletion may require an $O(n)$ rescan to find the next deletable point.
+So time can degrade to $O(n^2)$ per test case, which is not viable for large $n$.
+
+**[atomic_04_06]**
+Additionally, repeated deletions introduce order-dependence: different deletion orders can produce different remaining index sets. Ensuring the final result is not only minimal in size but also lexicographically smallest becomes difficult to guarantee using a simple “delete as you find them” process.
+
+---
+
+**[section_05]**
+Accelerate deletions using adjacency links and a priority queue, then confront tie-breaking complexity
+**[atomic_05_01]**
+To improve efficiency, we can avoid full rescans by maintaining the kept indices in a doubly linked representation (`prev`/`next` arrays). Deleting an index then updates neighbors in $O(1)$ time.
+
+**[atomic_05_02]**
+We can precompute which interior indices are currently deletable (satisfy the equality condition with their current neighbors) and store them in a priority queue keyed by index. This lets us retrieve candidates without rescanning the entire list.
+
+**[atomic_05_03]**
+Each deletion causes only local changes, so we only need to recheck deletability for the deleted node’s neighbors. With a heap, each push/pop costs $O(\log n)$, giving a typical overall time of $O(n\log n)$ and space $O(n)$.
+
+**[atomic_05_04]**
+However, this introduces maintenance complications:
+- The heap may contain stale entries because a node’s neighbors can change after it was pushed.
+- We must validate that a popped node is still present and still deletable, otherwise skip it.
+
+**[atomic_05_05]**
+More importantly, lexicographic minimality is not automatically guaranteed by “always delete the smallest deletable index”. Deleting earlier indices can change which later indices become adjacent, potentially altering which nodes remain in a way that is hard to prove lexicographically optimal.
+
+**[atomic_05_06]**
+Runs of equal values make this even trickier: within a constant segment, many indices can be interchangeable for cost, but the lexicographically smallest final index sequence depends on choosing the earliest representative in each segment that must remain. A deletion-driven method can inadvertently keep a later index inside a run without careful extra rules, complicating correctness proofs.
+
+---
+
+**[section_06]**
+Derive a linear-time characterization using run compression and direction changes
+**[atomic_06_01]**
+A structural simplification comes from observing that consecutive equal values have zero transition cost. If $s_i=s_{i+1}$, then $|s_i-s_{i+1}|=0$, so keeping multiple copies inside a constant block does not increase the achievable cost, but it does increase $k$.
+
+**[atomic_06_02]**
+We compress the array into maximal runs of equal values. For each run $j$, store:
+- its value $v_j$,
+- its start index $L_j$ and end index $R_j$ in the original array.
+Adjacent runs have different values, so $v_j\ne v_{j+1}$. Let there be $m$ runs.
+
+**[atomic_06_03]**
+After compression, the cost can be expressed purely via run values:
+$$
+\text{Cost}(s)=\sum_{j=1}^{m-1} |v_j-v_{j+1}|.
+$$
+This reframes the problem as selecting a subsequence of runs (still keeping the first and last runs) such that the cost computed on the selected run values remains unchanged.
+
+**[atomic_06_04]**
+Define the direction sign between consecutive run values:
+$$
+d_j=\text{sign}(v_{j+1}-v_j)\in\{+1,-1\}\quad (1\le j\le m-1),
+$$
+which is never $0$ because consecutive run values differ. A “turn” at an internal run $j$ (for $2\le j\le m-1$) occurs when $d_{j-1}\ne d_j$.
+
+**[atomic_06_05]**
+For three consecutive run values $(x,y,z)=(v_{j-1},v_j,v_{j+1})$, the equality
+$$
+|x-y|+|y-z|=|x-z|
+$$
+holds exactly when $y$ lies strictly between $x$ and $z$, meaning the run values are strictly increasing ($x<y<z$) or strictly decreasing ($x>y>z$). This is equivalent to having no turn: $d_{j-1}=d_j$. When there is a turn ($d_{j-1}\ne d_j$), removing $v_j$ would strictly reduce cost.
+
+**[atomic_06_06]**
+Therefore, the minimal set of runs that must be kept to preserve exact cost is:
+- always keep run $1$ and run $m$,
+- keep every internal run $j$ where $d_{j-1}\ne d_j$ (local extrema).
+This set is minimal because any removed “turn” would reduce cost, and any non-turn can be removed without decreasing cost.
+
+**[atomic_06_07]**
+Once the mandatory runs are fixed, we choose concrete indices to ensure lexicographic minimality:
+- for the first kept run, output index $1$ (forced by the requirement to keep the first element),
+- for the last kept run, output index $n$ (forced by the requirement to keep the last element),
+- for each internal kept run $j$, choose the smallest index in that run, i.e. $L_j$, because all indices in $[L_j,R_j]$ have the same value and choosing the earliest index produces the lexicographically smallest index sequence.
+
+**[atomic_06_08]**
+This approach is strictly faster than the previous $O(n\log n)$ attempt:
+- Run compression is $O(n)$.
+- A single scan over runs to detect turns is $O(m)\le O(n)$.
+- Space is $O(m)$, which is $O(n)$ in the worst case.
+It fits the constraint $\sum n \le 3\cdot 10^5$ comfortably.
+
+---
+
+**[section_07]**
+Validate the final method with corner-case reasoning and minimality arguments
+**[atomic_07_01]**
+The “all values equal” case corresponds to $m=1$ run. Even though compression produces a single run, the endpoint constraints still apply:
+- if $n=1$, output must be $[1]$,
+- if $n>1$, output must include both endpoints $[1,n]$.
+This ensures the output always respects the requirement to keep the first and last entries.
+
+**[atomic_07_02]**
+For strictly monotone run values, all direction signs $d_j$ are identical, so there are no turns. The rule “keep endpoints and turns” then keeps only the first and last runs, producing a very small $k$. This is consistent with the intuition that intermediate points on a purely increasing or decreasing path need not be kept to preserve the total absolute movement.
+
+**[atomic_07_03]**
+For zigzagging run values, direction changes occur frequently, and the method keeps those turning runs. This aligns with the necessity to retain local extrema because removing a local maximum or minimum would shorten the total traveled distance in value space and decrease cost.
+
+**[atomic_07_04]**
+Minimality of $k$ is justified by necessity: each kept internal run is a turn ($d_{j-1}\ne d_j$). If we tried to omit such a run, the cost across its neighbors would drop due to strict triangle inequality, making $\text{Cost}(b)<\text{Cost}(s)$. Therefore, no valid solution can use fewer kept runs than the constructed set.
+
+**[atomic_07_05]**
+Lexicographic minimality follows from the remaining degrees of freedom: within any kept run, all indices have the same value. Choosing $L_j$ for internal kept runs produces the smallest possible index at the earliest position where a choice exists, and it does not interfere with later indices because all later runs start to the right of $R_j$.
+
+**[atomic_07_06]**
+A useful unit-test strategy (for offline verification) is to compare outputs of the linear method against brute force for small $n$:
+- generate random arrays of length up to $12$,
+- enumerate all valid subsequences keeping endpoints,
+- confirm the linear method matches the minimum $k$ and lexicographic tie-break.
+This specifically targets mistakes in handling equal blocks and turn detection.
+
+**[atomic_07_07]**
+Final performance characteristics align with the input limits:
+- Total time over all test cases is $O\!\left(\sum n\right)$ because each element is processed a constant number of times during compression and scanning.
+- Memory usage is $O(n)$ in the worst case.
+This ensures the method is robust for the maximum constraint $\sum n \le 3\cdot 10^5$.

@@ -1,0 +1,3 @@
+- GeeksforGeeks — **“Smallest subsequence with sum of absolute difference of consecutive elements maximized”** ([geeksforgeeks.org](https://www.geeksforgeeks.org/smallest-subsequence-with-sum-of-absolute-difference-of-consecutive-elements-maximized/))  
+- GeeksforGeeks — **“Subsequence with maximum pairwise absolute difference and minimum size”** ([geeksforgeeks.org](https://www.geeksforgeeks.org/subsequence-with-maximum-pairwise-absolute-difference-and-minimum-size/))  
+- Codeforces — **888A “Local Extrema”** (related core idea: identifying local minima/maxima/turning points) ([codeforces.com](https://codeforces.com/problemset/problem/888/A))

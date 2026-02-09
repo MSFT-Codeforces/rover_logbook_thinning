@@ -1,0 +1,5 @@
+- GeeksforGeeks — *Smallest subsequence with sum of absolute difference of consecutive elements maximized* ([geeksforgeeks.org](https://www.geeksforgeeks.org/smallest-subsequence-with-sum-of-absolute-difference-of-consecutive-elements-maximized/))  
+  `https://www.geeksforgeeks.org/dsa/smallest-subsequence-with-sum-of-absolute-difference-of-consecutive-elements-maximized/`
+
+- LeetCode — *376. Wiggle Subsequence* ([leetcode.com](https://leetcode.com/discuss/post/7487082/master-greedy-problems-list-sde-1-by-gut-yt2y/?utm_source=openai))  
+  `https://leetcode.com/problems/wiggle-subsequence/`

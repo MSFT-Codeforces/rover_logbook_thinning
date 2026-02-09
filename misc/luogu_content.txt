@@ -1,0 +1,48 @@
+Let's rephrase the problem in the following form: let the elements of the array be points on a coordinate line. Then the absolute difference between two adjacent elements of the array can be represented as the distance between two points, and the contrast of the entire array is equal to the total distance to visit all points in the given order.
+
+In this interpretation, it becomes obvious that removing any set of points does not increase contrast. Since the resulting contrast should be equal to the original one, we can only remove elements from the array that do not decrease the contrast.
+
+First of all, let's look at consecutive equal elements, it is obvious that you can delete all of them except one, and the contrast of the array will not change. In some languages, you can use a standard function to do this — for example, in C++ you can use unique.
+
+After that, let's look at such positions $$$i$$$ that $$$a\_{i - 1} < a\_i < a\_{i + 1}$$$; you can delete the $$$i$$$-th element, because $$$\|a\_{i - 1} - a\_i\| + \|a\_i - a\_{i + 1}\| = \|a\_{i - 1} - a\_{i + 1}\|$$$. Similarly, for positions $$$i$$$, where $$$a\_{i - 1} > a\_i > a\_{i + 1}$$$, the element can be removed. In all other cases, removing the element will decrease the contrast.
+
+**Solution (Neon)**
+
+```cpp
+#include <bits/stdc++.h>
+
+using i64 = long long;
+
+void solve() {
+    int n;
+    std::cin >> n;
+    
+    std::vector<int> a(n);
+    for (int i = 0; i < n; i++) {
+        std::cin >> a[i];
+    }
+    n = std::unique(a.begin(), a.end()) - a.begin();
+    int ans = 0;
+    for (int i = 0; i < n; i++) {
+        if (((i == 0 || a[i] > a[i - 1]) && (i == n - 1 || a[i] > a[i + 1]))
+            || ((i == 0 || a[i] < a[i - 1]) && (i == n - 1 || a[i] < a[i + 1]))) {
+            ans++;
+        }
+    }
+    std::cout << ans << "\n";
+}
+
+int main() {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    
+    int t;
+    std::cin >> t;
+    
+    while (t--) {
+        solve();
+    }
+    
+    return 0;
+}
+```

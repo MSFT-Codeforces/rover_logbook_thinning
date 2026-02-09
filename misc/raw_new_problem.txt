@@ -1,0 +1,200 @@
+## Problem: Contrast-Preserving Route Compression (Fixed Endpoints)
+
+For an integer array \(a=[a_1,a_2,\dots,a_n]\), define its **contrast** as
+
+\[
+C(a)=\sum_{i=1}^{n-1} |a_i-a_{i+1}|.
+\]
+
+For an array of size \(1\), the contrast is \(0\).
+
+You must construct a subsequence \(b\) of \(a\) by choosing indices
+
+\[
+1 = i_1 < i_2 < \dots < i_k = n
+\]
+
+and setting \(b=[a_{i_1},a_{i_2},\dots,a_{i_k}]\), such that:
+
+1. \(b\) is a subsequence of \(a\);
+2. the **first and last elements are kept**: \(i_1=1\) and \(i_k=n\);
+3. \(C(b)=C(a)\).
+
+Among all valid choices, minimize \(k\).
+If multiple choices have the same minimum \(k\), output the **lexicographically smallest** index sequence \((i_1,i_2,\dots,i_k)\).
+(Sequence \(x\) is lexicographically smaller than \(y\) if at the first position where they differ, \(x\) has a smaller number.)
+
+---
+
+### Input Format
+- The first line contains an integer \(t\) \((1 \le t \le 10^4)\) — the number of test cases.
+- For each test case:
+  - The first line contains an integer \(n\) \((1 \le n \le 3\cdot 10^5)\) — the length of the array.
+  - The second line contains \(n\) integers \(a_1,a_2,\dots,a_n\) \((0 \le a_i \le 10^9)\).
+
+It is guaranteed that the sum of \(n\) over all test cases does not exceed \(3\cdot 10^5\).
+
+---
+
+### Output Format
+For each test case:
+- Output an integer \(k\) — the minimum possible length.
+- Output a line with \(k\) integers — the lexicographically smallest valid indices \(i_1,i_2,\dots,i_k\).
+
+---
+
+### Example
+Input:
+```
+3
+5
+1 3 3 3 7
+4
+1 1 1 1
+7
+5 4 2 1 0 0 4
+```
+
+Output:
+```
+2
+1 5
+2
+1 4
+3
+1 5 7
+```
+
+---
+
+## Editorial / Solution
+
+Interpret the array as visiting points on a number line in order; the contrast is the total distance traveled. If we delete elements (skip intermediate points), by the triangle inequality the traveled distance cannot increase, so to keep contrast **exactly the same**, every deletion must preserve equality in the triangle inequality.
+
+### 1) Compress consecutive duplicates into runs
+If several equal values appear consecutively, removing some of them does not change any absolute differences inside that block (they are all \(0\)). So we can replace the array by its sequence of **runs**:
+
+- Run \(j\) has value \(v_j\) and covers indices \([L_j, R_j]\).
+- Adjacent run values are always different: \(v_j \ne v_{j+1}\).
+- The contrast is unchanged:
+  \[
+  C(a)=\sum_{j=1}^{m-1} |v_j - v_{j+1}|.
+  \]
+
+We now only decide which runs must remain.
+
+### 2) When can a middle run be removed?
+Consider three consecutive run values \(x,y,z\). We have:
+\[
+|x-y| + |y-z| \ge |x-z|.
+\]
+Equality holds **iff** \(y\) lies between \(x\) and \(z\), i.e. either \(x<y<z\) or \(x>y>z\) (strictly monotone).
+
+So an internal run can be removed without changing contrast **only** if the direction does not change there.
+
+### 3) Minimal kept runs = endpoints + all direction changes
+Let
+\[
+d_j = \text{sign}(v_{j+1}-v_j)\in\{+1,-1\}.
+\]
+For an internal run \(j\) (2 to \(m-1\)), the direction changes at \(j\) exactly when:
+\[
+d_{j-1} \ne d_j.
+\]
+Those runs are **turning points** (local extrema). Removing any turning point would strictly decrease the contrast, so they are mandatory. Conversely, every non-turning internal run lies on a strictly monotone segment and can be deleted.
+
+Therefore the unique minimum set of runs to keep is:
+- always keep run \(1\) and run \(m\),
+- keep every internal run \(j\) where \(d_{j-1} \ne d_j\).
+
+This yields the minimum possible \(k\).
+
+### 4) Lexicographically smallest indices
+Each kept run contributes exactly one index:
+- run 1 must contribute index \(1\) (forced),
+- run \(m\) must contribute index \(n\) (forced),
+- any kept internal run \(j\) can contribute any index in \([L_j, R_j]\) since the value is the same.
+
+To make the index sequence lexicographically smallest, choose the **earliest** possible index \(L_j\) for each kept internal run.
+
+### 5) Special case: all elements equal
+Then \(m=1\). If \(n=1\), answer is \([1]\). Otherwise endpoints are forced, answer is \([1,n]\). In both cases contrast is \(0\).
+
+### Complexity
+Run compression and one pass to find direction changes:
+- Time: \(O(n)\) per test case
+- Memory: \(O(n)\)
+- Over all test cases: \(O(\sum n)\)
+
+---
+
+## Reference Implementation (Python)
+
+```python
+import sys
+
+
+def solve():
+    it = iter(sys.stdin.buffer.read().split())
+    t = int(next(it))
+    out_lines = []
+
+    for _ in range(t):
+        n = int(next(it))
+        a = [int(next(it)) for _ in range(n)]
+
+        # Build runs: values and their start indices (1-based)
+        vals = []
+        starts = []
+
+        i = 0
+        while i < n:
+            j = i + 1
+            while j < n and a[j] == a[i]:
+                j += 1
+            vals.append(a[i])
+            starts.append(i + 1)  # 1-based start index of this run
+            i = j
+
+        m = len(vals)
+
+        # All equal: only one run
+        if m == 1:
+            if n == 1:
+                idxs = [1]
+            else:
+                idxs = [1, n]
+            out_lines.append(str(len(idxs)))
+            out_lines.append(" ".join(map(str, idxs)))
+            continue
+
+        # Direction signs between consecutive run-values: +1 or -1 (never 0)
+        diff = []
+        for i in range(m - 1):
+            diff.append(1 if vals[i + 1] > vals[i] else -1)
+
+        kept_runs = [0]  # keep first run
+        for i in range(1, m - 1):
+            if diff[i - 1] != diff[i]:
+                kept_runs.append(i)
+        kept_runs.append(m - 1)  # keep last run
+
+        # Produce lexicographically smallest indices
+        idxs = []
+        for r in kept_runs:
+            if r == 0:
+                idxs.append(1)
+            elif r == m - 1:
+                idxs.append(n)
+            else:
+                idxs.append(starts[r])
+
+        out_lines.append(str(len(idxs)))
+        out_lines.append(" ".join(map(str, idxs)))
+
+    sys.stdout.write("\n".join(out_lines))
+
+
+if __name__ == "__main__":
+    solve()
+```

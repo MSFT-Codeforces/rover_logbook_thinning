@@ -1,0 +1,231 @@
+## Problem: Rover Logbook Thinning (Start/Finish Must Stay)
+
+A Mars rover recorded a log of sensor readings while driving in a straight line.  
+The log is an integer array \(s=[s_1,s_2,\dots,s_n]\).
+
+The rover’s **shake cost** for a log is defined as:
+
+\[
+\text{Cost}(s)=\sum_{i=1}^{n-1} |s_i-s_{i+1}|
+\]
+(For \(n=1\), the cost is \(0\).)
+
+Due to limited storage, you must **thin** the log by keeping only some entries, but:
+
+- You must keep the **first** and **last** entries.
+- The resulting log must be a **subsequence** of the original.
+- The shake cost must remain **exactly the same**.
+
+Formally, choose indices
+\[
+1=i_1<i_2<\cdots<i_k=n
+\]
+and form \(b=[s_{i_1},s_{i_2},\dots,s_{i_k}]\) such that \(\text{Cost}(b)=\text{Cost}(s)\).
+
+Among all valid choices:
+1. Minimize \(k\) (keep as few entries as possible).
+2. If multiple answers have the same minimum \(k\), output the **lexicographically smallest** index sequence \((i_1,\dots,i_k)\).
+
+Lexicographic rule: at the first position where two sequences differ, the one with the smaller index is smaller.
+
+---
+
+### Input Format
+- The first line contains an integer \(t\) \((1 \le t \le 10^4)\) — number of test cases.
+- For each test case:
+  - One integer \(n\) \((1 \le n \le 3\cdot 10^5)\)
+  - One line with \(n\) integers \(s_1,\dots,s_n\) \((0 \le s_i \le 10^9)\)
+
+Sum of \(n\) across all test cases \(\le 3\cdot 10^5\).
+
+---
+
+### Output Format
+For each test case:
+- Print \(k\)
+- Print the \(k\) indices \(i_1,\dots,i_k\)
+
+---
+
+### Sample Input
+```text
+3
+6
+2 2 5 7 7 1
+5
+9 9 9 9 9
+8
+1 3 2 2 4 6 5 5
+```
+
+### Sample Output
+```text
+3
+1 4 6
+2
+1 5
+5
+1 2 3 6 8
+```
+
+---
+
+## Editorial (How to Think About It)
+
+### Key observation: deleting points can’t increase the cost
+For any three values \(x,y,z\):
+\[
+|x-y|+|y-z| \ge |x-z|
+\]
+So if you remove the middle element \(y\), the total cost **does not increase**.  
+To keep the cost **unchanged**, every removal must satisfy equality in that inequality.
+
+Equality happens exactly when \(y\) lies between \(x\) and \(z\) on the number line, i.e. the movement doesn’t “turn around” at \(y\).
+
+---
+
+### Step 1: Merge consecutive equal values into “runs”
+If several equal values appear in a row, moving within them costs \(0\). Keeping one or many of them doesn’t matter for cost.
+
+So compress the array into runs:
+
+- Run \(j\) has value \(v_j\)
+- It spans original indices \([L_j, R_j]\)
+- Adjacent run values differ: \(v_j \ne v_{j+1}\)
+
+The cost becomes:
+\[
+\text{Cost}(s)=\sum_{j=1}^{m-1} |v_j - v_{j+1}|
+\]
+where \(m\) is the number of runs.
+
+Now we only decide which **runs** must remain.
+
+---
+
+### Step 2: Which runs are mandatory?
+Consider three consecutive run-values \(x=v_{j-1}, y=v_j, z=v_{j+1}\).
+
+You can remove the middle run \(j\) without changing cost iff:
+\[
+|x-y| + |y-z| = |x-z|
+\]
+With all three distinct (true for run-values), that equality holds iff:
+- \(x<y<z\) (strictly increasing), or
+- \(x>y>z\) (strictly decreasing)
+
+So a run is removable exactly when it lies on a strictly monotone stretch.
+
+Define direction signs:
+\[
+d_j = \text{sign}(v_{j+1}-v_j) \in \{+1,-1\}
+\]
+A “turn” occurs at run \(j\) (for \(2 \le j \le m-1\)) when:
+\[
+d_{j-1} \ne d_j
+\]
+These turning runs are local extrema and **cannot** be removed (otherwise cost drops).
+
+Therefore, the minimum set of runs to keep is:
+- always keep run \(1\) and run \(m\),
+- keep every internal run where direction changes.
+
+This also makes the answer essentially unique in terms of which runs are kept, hence minimal \(k\).
+
+---
+
+### Step 3: Lexicographically smallest indices
+Each kept run contributes exactly one index:
+- first run must contribute index \(1\),
+- last run must contribute index \(n\),
+- any internal kept run \(j\) can contribute **any** index in \([L_j, R_j]\) because all values there are equal.
+
+To get the lexicographically smallest sequence, pick the **earliest** possible index for each internal kept run, i.e. \(L_j\).
+
+---
+
+### Special case: all values equal
+Then \(m=1\).
+- If \(n=1\): answer is \([1]\)
+- Else: endpoints must be kept: \([1,n]\)
+
+---
+
+### Complexity
+- Run compression: \(O(n)\)
+- One scan for turns: \(O(m) \le O(n)\)
+- Total over all tests: \(O\!\left(\sum n\right)\)
+- Memory: \(O(n)\)
+
+---
+
+## Reference Implementation (Python 3)
+
+```python
+import sys
+
+
+def solve() -> None:
+    it = iter(sys.stdin.buffer.read().split())
+    t = int(next(it))
+    out = []
+
+    for _ in range(t):
+        n = int(next(it))
+        s = [int(next(it)) for _ in range(n)]
+
+        # Build runs: vals[j] with start index starts[j] (1-based).
+        vals = []
+        starts = []
+
+        i = 0
+        while i < n:
+            j = i + 1
+            while j < n and s[j] == s[i]:
+                j += 1
+            vals.append(s[i])
+            starts.append(i + 1)  # 1-based
+            i = j
+
+        m = len(vals)
+
+        # If only one run: all equal
+        if m == 1:
+            if n == 1:
+                ans = [1]
+            else:
+                ans = [1, n]
+            out.append(str(len(ans)))
+            out.append(" ".join(map(str, ans)))
+            continue
+
+        # Direction between consecutive run values: +1 or -1 (never 0)
+        dir_sign = []
+        for j in range(m - 1):
+            dir_sign.append(1 if vals[j + 1] > vals[j] else -1)
+
+        kept = [0]  # keep first run
+        for j in range(1, m - 1):
+            if dir_sign[j - 1] != dir_sign[j]:
+                kept.append(j)
+        kept.append(m - 1)  # keep last run
+
+        # Choose indices: first -> 1, last -> n, internal -> earliest in its run
+        ans = []
+        for r in kept:
+            if r == 0:
+                ans.append(1)
+            elif r == m - 1:
+                ans.append(n)
+            else:
+                ans.append(starts[r])
+
+        out.append(str(len(ans)))
+        out.append(" ".join(map(str, ans)))
+
+    sys.stdout.write("\n".join(out))
+
+
+if __name__ == "__main__":
+    solve()
+```

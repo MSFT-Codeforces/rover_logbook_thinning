@@ -1,0 +1,9 @@
+# Metadata
+**Category:** - Coding
+**Topic:** - Competitive Programming
+**Subtopic:** - ["Arrays and Lists", "Greedy Algorithms", "Linked Lists", "Heaps and Priority Queues", "Algorithm Complexity and Big O Notation"]
+**Difficulty:** - Hard
+**Languages:** - Python
+**Number of Approaches:** - 4, ($O(2^n\cdot n)$ -> $O(n^2)$ -> $O(n\log n)$ -> $O(n)$)
+**Number of Chains:** - 7
+**Model-Breaking:** - True

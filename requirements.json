@@ -1,0 +1,16 @@
+{
+  "original": "https://www.codeforces.com/problemset/problem/1832/C",
+  "title": "Rover Logbook Thinning",
+  "tags": [
+    "Arrays and Lists",
+    "Greedy Algorithms",
+    "Linked Lists",
+    "Heaps and Priority Queues",
+    "Algorithm Complexity and Big O Notation"
+  ],
+  "model_breaking": true,
+  "time": 1,
+  "space": 128,
+  "new_colab_link": "https://colab.research.google.com/drive/18Nrli1DB4EN5DoCluqOjbEjRHmFrk4P8",
+  "github_link": "https://github.com/MSFT-Codeforces/rover_logbook_thinning"
+}
